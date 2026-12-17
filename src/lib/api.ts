@@ -1,5 +1,11 @@
 import type { Kind, Registro } from '../types'
 import { fromCargo, fromGasto, fromTiempo } from '../types'
+// Dirección de otra pantalla de Aptus: en onslate, https://<nombre>.onslate.com/ (igual que siempre); con
+// VITE_PANTALLAS_BASE (p. ej. https://aptuslegal.app/aptus) apunta a <base>/<nombre>/, que sí se puede incrustar en Books y Creator.
+const pantalla = (nombre: string) => {
+  const base = ((import.meta.env ? import.meta.env.VITE_PANTALLAS_BASE as string | undefined : '') || '').replace(/\/+$/, '')
+  return base ? `${base}/${nombre}/` : `https://${nombre}.onslate.com/`
+}
 
 // Función del proyecto Consolidado (OverviewForAptusFinancials): aptus_overview_services.
 // Solo lee de ReportesSandbox; editar abre la captura de cada área. Desarrollo usa el proxy de Vite.
@@ -10,9 +16,9 @@ export const API_BASE = import.meta.env.DEV
 
 // Captura de cada área y el parámetro con el que abre un registro en modo edición.
 export const ENTRY: Record<Kind, { url: string; param: string }> = {
-  tiempo: { url: import.meta.env.VITE_TIME_ENTRY_URL || 'https://universal-aptus-timeentry.onslate.com/', param: 'tiempo_id' },
-  gasto: { url: import.meta.env.VITE_EXPENSE_ENTRY_URL || 'https://universal-aptus-expenseentry.onslate.com/', param: 'gasto_id' },
-  cargo: { url: import.meta.env.VITE_FIXED_FEE_ENTRY_URL || 'https://universal-aptus-fixedfeeentry.onslate.com/', param: 'cargo_id' },
+  tiempo: { url: import.meta.env.VITE_TIME_ENTRY_URL || pantalla('universal-aptus-timeentry'), param: 'tiempo_id' },
+  gasto: { url: import.meta.env.VITE_EXPENSE_ENTRY_URL || pantalla('universal-aptus-expenseentry'), param: 'gasto_id' },
+  cargo: { url: import.meta.env.VITE_FIXED_FEE_ENTRY_URL || pantalla('universal-aptus-fixedfeeentry'), param: 'cargo_id' },
 }
 
 export function entryUrl(orgId: string, kind: Kind, id?: number | null): string {
