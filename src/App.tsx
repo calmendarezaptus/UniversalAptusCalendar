@@ -15,6 +15,7 @@ import type { Abogado } from './hooks/useAbogados'
 import { useAbogados } from './hooks/useAbogados'
 import { useProyectos } from './hooks/useProyectos'
 import { entryUrl, fetchRegistros } from './lib/api'
+import { useMonedas } from '@/lib/monedas'
 
 type ViewType = 'month' | 'week' | 'day'
 type DisplayMode = 'list' | 'calendar'
@@ -28,6 +29,8 @@ function writeStored(key: string, value: unknown) {
 
 function App() {
   const [orgId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('organization_id'))
+  // Moneda base del despacho: colores y valores por omisión (DOP en Ríos Legal; MXN si no llega).
+  useMonedas(orgId)
   const [registros, setRegistros] = useState<Registro[]>([])
   const [selectedEvent, setSelectedEvent] = useState<Registro | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)

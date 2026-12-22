@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button'
 import type { Registro } from '../types'
 import { KIND_LABEL, STATUS_LABEL, formatHours, isFacturado } from '../types'
 import { KindBadge } from './RecordBits'
+import { monedaBase } from '../lib/monedas'
 
 interface EventDetailsPanelProps {
   event: Registro
@@ -19,7 +20,7 @@ export function EventDetailsPanel({ event, onClose, onEdit }: EventDetailsPanelP
     return () => window.removeEventListener('keydown', handleEsc)
   }, [onClose])
 
-  const formatCurrency = (value: number) => `${new Intl.NumberFormat('es-MX', { style: 'currency', currency: event.moneda || 'MXN', minimumFractionDigits: 2 }).format(value)} ${event.moneda}`
+  const formatCurrency = (value: number) => `${new Intl.NumberFormat('es-MX', { style: 'currency', currency: event.moneda || monedaBase(), minimumFractionDigits: 2 }).format(value)} ${event.moneda}`
   const formatDate = (dateStr: string) => {
     if (!dateStr) return ''
     const [year, month, day] = dateStr.split('-')

@@ -1,6 +1,7 @@
 import { Clock, FileCheck, Landmark, Receipt } from 'lucide-react'
 import type { Kind, Registro } from '../types'
 import { isFacturado, KIND_LABEL } from '../types'
+import { monedaBase } from '../lib/monedas'
 
 // Un color por tipo de registro (igual que el tema de cada área: Tiempos índigo, Gastos turquesa,
 // Honorarios fijos ámbar), para distinguirlos de un vistazo en la vista consolidada.
@@ -57,7 +58,7 @@ export const getCurrencyColor = (currency: string, isCount: boolean) => {
   const c = currency.toUpperCase()
   if (c === 'USD') return isCount ? 'bg-emerald-700 border-emerald-600' : 'bg-emerald-600 border-emerald-500'
   if (c === 'EUR') return isCount ? 'bg-violet-700 border-violet-600' : 'bg-violet-600 border-violet-500'
-  if (c === 'MXN') return isCount ? 'bg-brand-700 border-brand-600' : 'bg-brand-600 border-brand-500'
+  if (c === monedaBase()) return isCount ? 'bg-brand-700 border-brand-600' : 'bg-brand-600 border-brand-500'
   return isCount ? 'bg-amber-700 border-amber-600' : 'bg-amber-600 border-amber-500'
 }
 
@@ -65,7 +66,7 @@ export const getSoftCurrencyColor = (currency: string, isCount: boolean) => {
   const c = currency.toUpperCase()
   if (c === 'USD') return isCount ? 'bg-emerald-100 text-emerald-700 border-emerald-200' : 'bg-emerald-50 text-emerald-600 border-emerald-100'
   if (c === 'EUR') return isCount ? 'bg-violet-100 text-violet-700 border-violet-200' : 'bg-violet-50 text-violet-600 border-violet-100'
-  if (c === 'MXN') return isCount ? 'bg-brand-100 text-brand-700 border-brand-200' : 'bg-brand-50 text-brand-600 border-brand-100'
+  if (c === monedaBase()) return isCount ? 'bg-brand-100 text-brand-700 border-brand-200' : 'bg-brand-50 text-brand-600 border-brand-100'
   return isCount ? 'bg-amber-100 text-amber-700 border-amber-200' : 'bg-amber-50 text-amber-600 border-amber-100'
 }
 
