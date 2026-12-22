@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from 'react'
 import type { Registro } from '../types'
+import { folio } from '../lib/totales'
 import { KIND_LABEL, KIND_PLURAL, STATUS_LABEL, formatHours, formatMoney, statusBadgeClass, totalsByKind } from '../types'
 import { ArrowUp, ArrowDown, Calendar, Search, Filter, X, LayoutGrid, ChevronDown, ChevronRight, Download, FileText, FileCheck, MoreVertical, Edit2 } from 'lucide-react'
 import jsPDF from 'jspdf'
@@ -19,6 +20,7 @@ interface RecordListProps {
   events: Registro[]
   orgId?: string | null
   onEventClick?: (event: Registro) => void
+  onVisibles?: (rows: Registro[]) => void // lo que se ve con los filtros del listado (para los totales)
   onEdit?: (event: Registro) => void
 }
 
@@ -39,7 +41,7 @@ function useStored<T>(key: string, initial: T): [T, React.Dispatch<React.SetStat
   return [value, setValue]
 }
 
-export function RecordList({ events, orgId, onEventClick, onEdit }: RecordListProps) {
+export function RecordList({ events, orgId, onEventClick, onVisibles, onEdit }: RecordListProps) {
   const id = orgId || new URLSearchParams(window.location.search).get('organization_id')
   const storageKey = (suffix: string) => id ? `aptus_unified_list_${suffix}_${id}` : `aptus_unified_list_${suffix}`
 
@@ -116,6 +118,7 @@ export function RecordList({ events, orgId, onEventClick, onEdit }: RecordListPr
     }
     return { processedEvents: result, groupedEvents: grouped }
   }, [events, sortConfig, dateRange, textFilter, statusFilter, groupBy]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { onVisibles?.(processedEvents) }, [processedEvents]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const totals = useMemo(() => totalsByKind(processedEvents), [processedEvents])
   const groupMoney = (t: Record<string, number>) => Object.entries(t).map(([c, v]) => `${formatMoney(v)} ${c}`).join(' · ')
@@ -171,7 +174,7 @@ export function RecordList({ events, orgId, onEventClick, onEdit }: RecordListPr
           </button>
         </td>
         <td className={`px-4 py-3 whitespace-nowrap ${isSubRow ? 'pl-6 border-l-[3px] border-l-brand-200' : ''}`}><KindBadge kind={r.kind} size="md" /></td>
-        <td className="px-4 py-3 whitespace-nowrap text-slate-600 font-medium">{r.fecha}</td>
+        <td className="px-4 py-3 whitespace-nowrap text-slate-600 font-medium">{r.fecha}<div className="text-[10px] font-semibold text-slate-400" data-folio>{folio(r.id, r.kind)}</div></td>
         <td className="px-4 py-3 text-slate-800 font-medium truncate max-w-[200px]" title={r.titulo}>{r.titulo}</td>
         <td className="px-4 py-3 text-slate-600 truncate max-w-[220px]" title={r.detalle}>{r.detalle}</td>
         <td className="px-4 py-3 whitespace-nowrap text-slate-800">

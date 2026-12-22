@@ -29,6 +29,7 @@ export interface Registro {
   prebill_id: number | null
   facturado: number
   periodo: string | null // solo igualas
+  cobrado?: number | null // lo cobrado de su factura; ausente si el servidor aún no lo manda (lib/totales.ts)
 }
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -47,6 +48,7 @@ const base = (kind: Kind, r: Row) => ({
   moneda: r.moneda || 'MXN', proyecto_id: Number(r.proyecto_id), proyecto_nombre: r.proyecto_nombre || '',
   cliente_id: r.cliente_id == null ? null : String(r.cliente_id), cliente_nombre: r.cliente_nombre ?? null,
   status: String(r.status || ''), liberado: Number(r.liberado || 0), prebill_id: r.prebill_id ?? null, facturado: Number(r.facturado || 0),
+  ...(r && 'cobrado' in r ? { cobrado: r.cobrado == null || r.cobrado === '' || !(Number(r.cobrado) >= 0) ? null : Number(r.cobrado) } : {}),
 })
 
 export function fromTiempo(r: Row): Registro {

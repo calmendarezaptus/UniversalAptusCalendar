@@ -15,7 +15,9 @@ import type { Abogado } from './hooks/useAbogados'
 import { useAbogados } from './hooks/useAbogados'
 import { useProyectos } from './hooks/useProyectos'
 import { entryUrl, fetchRegistros } from './lib/api'
-import { useMonedas } from '@/lib/monedas'
+import { ordenMonedas, useMonedas } from '@/lib/monedas'
+import { BarraTotales } from './components/BarraTotales'
+import { calcularTotales, coincideFolio, enPeriodo } from './lib/totales'
 
 type ViewType = 'month' | 'week' | 'day'
 type DisplayMode = 'list' | 'calendar'
@@ -30,7 +32,11 @@ function writeStored(key: string, value: unknown) {
 function App() {
   const [orgId] = useState<string | null>(() => new URLSearchParams(window.location.search).get('organization_id'))
   // Moneda base del despacho: colores y valores por omisión (DOP en Ríos Legal; MXN si no llega).
-  useMonedas(orgId)
+  const monedasDespacho = useMonedas(orgId)
+  // Filtro por folio (id del registro): búsqueda exacta, aplica al listado y al calendario.
+  const [folio, setFolio] = useState('')
+  // Lo que el listado deja ver con sus propios filtros (para los totales).
+  const [visiblesLista, setVisiblesLista] = useState<Registro[] | null>(null)
   const [registros, setRegistros] = useState<Registro[]>([])
   const [selectedEvent, setSelectedEvent] = useState<Registro | null>(null)
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -68,6 +74,7 @@ function App() {
 
   const globalFilteredEvents = useMemo(() => {
     let filtered = withClients(registros, proyectos).filter(r => kinds.includes(r.kind))
+    if (folio.trim()) filtered = filtered.filter(r => coincideFolio(folio, r.id, r.kind))
     if (selectedClients.length > 0) {
       const clientIds = new Set(selectedClients.map(c => String(c.cliente_id || c.id)))
       filtered = filtered.filter(r => r.cliente_id != null && clientIds.has(String(r.cliente_id)))
@@ -90,7 +97,7 @@ function App() {
       })
     }
     return filtered
-  }, [registros, proyectos, kinds, selectedClients, selectedProjects, selectedLawyers, abogados])
+  }, [registros, proyectos, kinds, selectedClients, selectedProjects, selectedLawyers, abogados, folio])
 
   const [currentDate, setCurrentDate] = useState<Date>(() => {
     const saved = readStored<string | null>('aptus_unified_current_date', null)
@@ -144,6 +151,11 @@ function App() {
     window.location.href = entryUrl(orgId, r.kind, r.id)
   }
 
+  // Totales de lo que se ve: en el listado, lo que dejan sus filtros; en el calendario, el periodo de la vista.
+  const filasTotales = displayMode === 'list' ? (visiblesLista ?? globalFilteredEvents) : globalFilteredEvents.filter(r => enPeriodo(r.fecha, currentDate, view))
+  const totales = calcularTotales(filasTotales.map(r => ({ moneda: r.moneda || monedasDespacho.base, importe: r.monto || 0, horas: r.horas, facturable: r.facturable, facturado: r.facturado === 1 || r.status === 'facturado', cobrado: r.cobrado ?? null })), { conCobrado: registros.some(r => r.cobrado !== undefined), orden: ordenMonedas(monedasDespacho) })
+  const alcance = displayMode === 'list' ? 'del listado' : view === 'month' ? `de ${currentDate.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })}` : view === 'week' ? 'de la semana' : 'del día'
+
   return (
     <div className="h-screen w-full flex items-center justify-center bg-slate-200/60 p-2 sm:p-4 font-sans overflow-hidden">
       <div className="w-full h-full max-w-[1900px] bg-white rounded-2xl shadow-2xl overflow-hidden flex flex-col relative border border-slate-200/60">
@@ -158,6 +170,8 @@ function App() {
           selectedLawyers={selectedLawyers} onLawyerSelect={setSelectedLawyers}
         />
 
+        <BarraTotales totales={totales} conHoras={filasTotales.some(r => r.kind === 'tiempo')} folio={folio} onFolio={setFolio} ejemploFolio="T-123" alcance={alcance} />
+
         <div className="flex-1 flex overflow-auto bg-slate-50 relative custom-scrollbar">
           {isLoading && (
             <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50 backdrop-blur-sm">
@@ -166,7 +180,7 @@ function App() {
           )}
 
           {displayMode === 'list' ? (
-            <RecordList events={globalFilteredEvents} orgId={orgId} onEventClick={setSelectedEvent} onEdit={handleEditEvent} />
+            <RecordList onVisibles={setVisiblesLista} events={globalFilteredEvents} orgId={orgId} onEventClick={setSelectedEvent} onEdit={handleEditEvent} />
           ) : (
             <>
               {view === 'month' && <MonthGrid events={globalFilteredEvents} currentDate={currentDate} onEventClick={setSelectedEvent} onEdit={handleEditEvent} />}
